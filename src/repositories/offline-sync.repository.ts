@@ -27,20 +27,52 @@ export class OfflineSyncRepository {
     return 1;
   }
 
-  async markOperationProcessed(
-    uuid: string,
-    userId: bigint,
-    entityType: string,
-    baseVersion: number,
-  ): Promise<void> {
-    await prisma.offlineSyncBatch.create({
-      data: {
-        clientOperationUuid: uuid,
-        userId,
-        entityType,
-        baseVersion,
-        status: 'PROCESSED',
-      },
+  /**
+   * v1.1.0 Fix: Atomically applies the offline payload to the target entity,
+   * increments its version, and records the processed sync batch in ONE transaction.
+   */
+  async applyOperationAtomically(params: {
+    clientOperationUuid: string;
+    userId: bigint;
+    entityType: string;
+    entityId: bigint;
+    baseVersion: number;
+    payload: Record<string, unknown>;
+  }): Promise<{ newVersion: number }> {
+    return prisma.$transaction(async (tx) => {
+      const nextVersion = params.baseVersion + 1;
+
+      if (params.entityType === 'WarehouseInspection') {
+        const status = typeof params.payload.status === 'string' ? params.payload.status : undefined;
+        await tx.warehouseInspection.update({
+          where: { id: params.entityId },
+          data: {
+            ...(status ? { status } : {}),
+            version: nextVersion,
+          },
+        });
+      } else if (params.entityType === 'ImportShipment') {
+        const status = typeof params.payload.status === 'string' ? params.payload.status : undefined;
+        await tx.importShipment.update({
+          where: { id: params.entityId },
+          data: {
+            ...(status ? { status } : {}),
+            version: nextVersion,
+          },
+        });
+      }
+
+      await tx.offlineSyncBatch.create({
+        data: {
+          clientOperationUuid: params.clientOperationUuid,
+          userId: params.userId,
+          entityType: params.entityType,
+          baseVersion: params.baseVersion,
+          status: 'PROCESSED',
+        },
+      });
+
+      return { newVersion: nextVersion };
     });
   }
 
