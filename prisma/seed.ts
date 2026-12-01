@@ -83,6 +83,66 @@ async function main(): Promise<void> {
     roleMap.set(r.code, role.id);
   }
 
+  // 3b. 6-Dimension Permissions & Role-Permission Bindings (strictly zero regulatory perms for sys_admin)
+  const permissionsData = [
+    { code: 'system.settings.view', module: 'system', dimension: 'VIEW', nameAr: 'عرض إعدادات النظام', nameEn: 'View System Settings' },
+    { code: 'system.settings.edit', module: 'system', dimension: 'EDIT', nameAr: 'تعديل إعدادات النظام', nameEn: 'Edit System Settings' },
+    { code: 'users.admin', module: 'users', dimension: 'USER_ADMIN', nameAr: 'إدارة المستخدمين والأدوار', nameEn: 'Manage Users & Roles' },
+    { code: 'audit.logs.view', module: 'audit', dimension: 'VIEW', nameAr: 'عرض والتحقق من سجل التدقيق', nameEn: 'View & Verify Audit Logs' },
+    { code: 'regulatory.shipment.execute', module: 'regulatory', dimension: 'EXECUTE', nameAr: 'تسجيل وفحص الشحنات', nameEn: 'Register & Inspect Shipments' },
+    { code: 'regulatory.shipment.view', module: 'regulatory', dimension: 'VIEW', nameAr: 'عرض الشحنات', nameEn: 'View Shipments' },
+    { code: 'regulatory.quarantine.approve', module: 'regulatory', dimension: 'APPROVE', nameAr: 'اعتماد فك التحريز', nameEn: 'Approve Quarantine Release' },
+    { code: 'regulatory.lab.execute', module: 'regulatory', dimension: 'EXECUTE', nameAr: 'إدخال نتائج المختبر', nameEn: 'Enter Lab Results' },
+    { code: 'regulatory.lab.approve', module: 'regulatory', dimension: 'APPROVE', nameAr: 'اعتماد نتائج المختبر', nameEn: 'Approve Lab Results' },
+    { code: 'inventory.transit.execute', module: 'inventory', dimension: 'EXECUTE', nameAr: 'طلب وتنفيذ النقل', nameEn: 'Request & Verify Transit' },
+    { code: 'inventory.transit.approve', module: 'inventory', dimension: 'APPROVE', nameAr: 'اعتماد تصاريح النقل', nameEn: 'Approve Transit Permits' },
+    { code: 'inspection.warehouse.execute', module: 'inspection', dimension: 'EXECUTE', nameAr: 'تنفيذ تفتيش المستودعات', nameEn: 'Execute Warehouse Inspection' },
+    { code: 'enforcement.violation.approve', module: 'enforcement', dimension: 'APPROVE', nameAr: 'اعتماد قرارات الإنفاذ والحظر', nameEn: 'Approve Enforcement Decisions' },
+    { code: 'reports.export', module: 'reporting', dimension: 'EXPORT', nameAr: 'تصدير التقارير', nameEn: 'Export Reports' },
+  ];
+
+  const permMap = new Map<string, bigint>();
+  for (const p of permissionsData) {
+    const perm = await prisma.permission.upsert({
+      where: { code: p.code },
+      update: {},
+      create: p,
+    });
+    permMap.set(p.code, perm.id);
+  }
+
+  const roleBindings: Record<string, string[]> = {
+    sys_admin: ['system.settings.view', 'system.settings.edit', 'users.admin', 'audit.logs.view', 'reports.export'],
+    reg_director: [
+      'regulatory.shipment.view',
+      'regulatory.quarantine.approve',
+      'inventory.transit.approve',
+      'enforcement.violation.approve',
+      'audit.logs.view',
+      'reports.export',
+    ],
+    port_inspector: ['regulatory.shipment.execute', 'regulatory.shipment.view'],
+    warehouse_inspector: ['regulatory.shipment.view', 'inspection.warehouse.execute'],
+    lab_analyst: ['regulatory.lab.execute'],
+    lab_supervisor: ['regulatory.lab.execute', 'regulatory.lab.approve', 'reports.export'],
+    branch_officer: ['inventory.transit.execute'],
+    company_admin: ['regulatory.shipment.execute', 'regulatory.shipment.view', 'inventory.transit.execute', 'reports.export'],
+  };
+
+  for (const [roleCode, perms] of Object.entries(roleBindings)) {
+    const roleId = roleMap.get(roleCode);
+    if (!roleId) continue;
+    for (const permCode of perms) {
+      const permissionId = permMap.get(permCode);
+      if (!permissionId) continue;
+      await prisma.rolePermission.upsert({
+        where: { roleId_permissionId: { roleId, permissionId } },
+        update: {},
+        create: { roleId, permissionId },
+      });
+    }
+  }
+
   // 4. Core System Settings (Centralized Settings)
   const settingsData = [
     { key: 'regulatory.min_shelf_life_pct', valueJson: 66.67, category: 'regulatory', description: 'الحد الأدنى لنسبة الصلاحية المتبقية للشحنة (%)' },

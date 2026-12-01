@@ -1,8 +1,15 @@
 import { getEnv } from '@/config/env';
 import { AuthenticationError } from '@/core/errors/AppError';
-import { generateSecureToken, sha256Hex, verifyPassword, verifyTotpToken } from '@/helpers/crypto';
+import type { ActorContext, PortalType } from '@/core/types/auth.types';
+import {
+  generateSecureToken,
+  hashPassword,
+  sha256Hex,
+  verifyPassword,
+  verifyTotpToken,
+} from '@/helpers/crypto';
 import type { AuthRepository } from '@/repositories/auth.repository';
-import type { LoginInput } from '@/validators/auth.validator';
+import type { ChangePasswordInput, LoginInput } from '@/validators/auth.validator';
 
 export interface LoginResultDto {
   sessionId: string;
@@ -126,6 +133,87 @@ export class AuthService {
         portal: user.role.portal,
       },
     };
+  }
+
+  /**
+   * Resolves and validates an active session token into an ActorContext,
+   * enforcing revocation, absolute expiry, idle timeout, and user active status.
+   */
+  async resolveActorFromToken(
+    sessionToken: string,
+    now: Date = new Date(),
+  ): Promise<{ sessionId: string; actor: ActorContext }> {
+    const env = getEnv();
+    const tokenHash = sha256Hex(sessionToken);
+    const session = await this.authRepo.findSessionByTokenHash(tokenHash);
+
+    if (!session || session.revokedAt !== null || !session.user.isActive) {
+      throw new AuthenticationError();
+    }
+
+    if (session.expiresAt.getTime() <= now.getTime()) {
+      await this.authRepo.revokeSessionById(session.id, 'ABSOLUTE_EXPIRED');
+      throw new AuthenticationError('انتهت صلاحية الجلسة', 'Session expired');
+    }
+
+    const idleLimitMs = env.SESSION_IDLE_TIMEOUT_MINUTES * 60 * 1000;
+    if (now.getTime() - session.lastActiveAt.getTime() > idleLimitMs) {
+      await this.authRepo.revokeSessionById(session.id, 'IDLE_TIMEOUT');
+      throw new AuthenticationError(
+        'انتهت الجلسة بسبب عدم النشاط',
+        'Session expired due to inactivity',
+      );
+    }
+
+    await this.authRepo.touchSession(session.id);
+
+    const permSet = new Set<string>(
+      session.user.role.rolePermissions.map((rp) => rp.permission.code),
+    );
+    for (const up of session.user.userPermissions) {
+      if (up.granted) permSet.add(up.permission.code);
+      else permSet.delete(up.permission.code);
+    }
+
+    return {
+      sessionId: session.id,
+      actor: {
+        userId: session.user.id,
+        username: session.user.username,
+        roleCode: session.user.role.code,
+        portal: session.user.role.portal as PortalType,
+        isTechnicalAdmin: session.user.role.isTechnical,
+        permissions: Array.from(permSet),
+        scope: {
+          companyId: session.user.companyId,
+          portId: session.user.portId,
+          branchId: session.user.branchId,
+        },
+      },
+    };
+  }
+
+  async logout(sessionId: string): Promise<void> {
+    await this.authRepo.revokeSessionById(sessionId, 'USER_LOGOUT');
+  }
+
+  async changePassword(userId: bigint, input: ChangePasswordInput): Promise<void> {
+    const user = await this.authRepo.findById(userId);
+    if (!user || !user.isActive) {
+      throw new AuthenticationError();
+    }
+
+    const currentValid = await verifyPassword(user.passwordHash, input.currentPassword);
+    if (!currentValid) {
+      throw new AuthenticationError(
+        'كلمة المرور الحالية غير صحيحة',
+        'Current password is incorrect',
+      );
+    }
+
+    const newHash = await hashPassword(input.newPassword);
+    await this.authRepo.updatePasswordHash(userId, newHash);
+    await this.authRepo.revokeAllUserSessions(userId, 'PASSWORD_CHANGED');
   }
 
   async revokeAllSessionsOnSecurityEvent(userId: bigint, reason: string): Promise<number> {

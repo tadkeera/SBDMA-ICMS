@@ -3,6 +3,7 @@ import { getEnv } from '@/config/env';
 import { ValidationError } from '@/core/errors/AppError';
 import { generateCorrelationId } from '@/helpers/crypto';
 import { handleApiError } from '@/middleware/error-handler';
+import { loginRateLimiter } from '@/middleware/rate-limit.middleware';
 import { authService } from '@/services/container';
 import { loginInputSchema } from '@/validators/auth.validator';
 
@@ -10,6 +11,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   const correlationId = request.headers.get('x-correlation-id') ?? generateCorrelationId();
 
   try {
+    const clientIp = request.headers.get('x-forwarded-for') ?? 'unknown';
+    loginRateLimiter.consume(`login:${clientIp}`);
+
     const body: unknown = await request.json();
     const parsed = loginInputSchema.safeParse(body);
     if (!parsed.success) {
