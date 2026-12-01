@@ -1,28 +1,79 @@
 openapi: 3.1.0
 info:
   title: SBDMA-ICMS Regulatory API
-  version: 1.0.0-stage2
+  version: 1.0.0
   description: REST API v1 for the Supreme Board of Drugs & Medical Appliances (SBDMA) — Aden, Yemen.
 paths:
   /api/v1/health:
     get:
       summary: System health and deployment mode check
       responses:
-        '200':
-          description: Healthy
+        '200': { description: Healthy }
   /api/v1/auth/login:
     post:
-      summary: Independent Custom Auth (Argon2id + TOTP 2FA + HTTP-only Cookie)
+      summary: Independent Custom Auth (Argon2id + TOTP 2FA + Rate Limit + HTTP-only Cookie)
       responses:
-        '200':
-          description: Authenticated session created
-        '401':
-          description: Invalid credentials, 2FA failure, or account locked
+        '200': { description: Authenticated }
+        '401': { description: Invalid credentials or account locked }
+        '429': { description: Rate limit exceeded }
+  /api/v1/auth/logout:
+    post:
+      summary: Revoke active session and clear cookie
+      responses:
+        '200': { description: Logged out }
+  /api/v1/auth/me:
+    get:
+      summary: Resolve authenticated ActorContext DTO
+      responses:
+        '200': { description: Current actor profile & permissions }
+  /api/v1/auth/change-password:
+    post:
+      summary: Change password (Argon2id) and revoke all active sessions
+      responses:
+        '200': { description: Password updated }
+  /api/v1/settings:
+    get:
+      summary: Read centralized system setting (requires system.settings.view)
+      responses:
+        '200': { description: Setting value }
+    put:
+      summary: Update centralized system setting with cache invalidation & audit log
+      responses:
+        '200': { description: Updated setting }
   /api/v1/audit/verify:
     get:
-      summary: Verify Tamper-Evident AuditLog Hash Chain (TC-17)
+      summary: Verify Tamper-Evident AuditLog Hash Chain (requires audit.logs.view)
       responses:
-        '200':
-          description: Hash chain intact
-        '409':
-          description: Tampering detected in audit chain
+        '200': { description: Hash chain intact }
+        '409': { description: Tampering detected }
+  /api/v1/shipments:
+    get:
+      summary: List scoped import shipments with pagination
+      responses:
+        '200': { description: Paginated shipments }
+    post:
+      summary: Register import shipment with shelf-life computation & audit log
+      responses:
+        '201': { description: Created }
+  /api/v1/transit/verify-qr:
+    post:
+      summary: Verify Transit Permit QR HMAC-SHA256 signature, expiry & cancellation
+      responses:
+        '200': { description: Valid permit }
+        '409': { description: Expired, cancelled, or invalid signature }
+  /api/v1/inspections:
+    get:
+      summary: List warehouse inspections
+      responses:
+        '200': { description: Paginated inspections }
+  /api/v1/violations:
+    get:
+      summary: List scoped enforcement violations
+      responses:
+        '200': { description: Paginated violations }
+  /api/v1/offline-sync:
+    post:
+      summary: Process field inspector offline sync operation with UUID deduplication & base_version conflict detection
+      responses:
+        '200': { description: Applied or duplicate ignored }
+        '409': { description: Conflict logged for supervisor review }

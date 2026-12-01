@@ -3,6 +3,7 @@ import { AuthRepository } from '@/repositories/auth.repository';
 import { BatchLedgerRepository } from '@/repositories/batch-ledger.repository';
 import { EnforcementRepository } from '@/repositories/enforcement.repository';
 import { InspectionRepository } from '@/repositories/inspection.repository';
+import { OfflineSyncRepository } from '@/repositories/offline-sync.repository';
 import { SettingsRepository } from '@/repositories/settings.repository';
 import { ShipmentRepository } from '@/repositories/shipment.repository';
 import { TransitRepository } from '@/repositories/transit.repository';
@@ -24,6 +25,7 @@ const shipmentRepository = new ShipmentRepository();
 const transitRepository = new TransitRepository();
 const inspectionRepository = new InspectionRepository();
 const enforcementRepository = new EnforcementRepository();
+const offlineSyncRepository = new OfflineSyncRepository();
 
 export const authService = new AuthService(authRepository);
 export const settingsService = new SettingsService(settingsRepository, cacheService);
@@ -49,4 +51,38 @@ export const enforcementQueryService = {
     scope: { companyId: bigint | null; portId: bigint | null; branchId: bigint | null },
     params: { page: number; pageSize: number },
   ) => enforcementRepository.listScopedViolations(scope, params),
+};
+
+export const offlineSyncGateway = {
+  async process(params: {
+    userId: bigint;
+    clientOperationUuid: string;
+    entityType: string;
+    entityId: bigint;
+    baseVersion: number;
+    payload: Record<string, unknown>;
+  }): Promise<{ status: 'APPLIED' | 'DUPLICATE_IGNORED' | 'CONFLICT_LOGGED'; serverVersion: number; conflictId?: string }> {
+    const already = await offlineSyncRepository.hasProcessedOperation(params.clientOperationUuid);
+    const serverVersion = await offlineSyncRepository.getCurrentEntityVersion(params.entityType, params.entityId);
+    if (already) {
+      return { status: 'DUPLICATE_IGNORED', serverVersion };
+    }
+    if (params.baseVersion !== serverVersion) {
+      const conflictId = await offlineSyncRepository.logConflict({
+        clientOperationUuid: params.clientOperationUuid,
+        entityType: params.entityType,
+        entityId: params.entityId,
+        clientPayload: params.payload,
+        serverVersion,
+      });
+      return { status: 'CONFLICT_LOGGED', serverVersion, conflictId };
+    }
+    await offlineSyncRepository.markOperationProcessed(
+      params.clientOperationUuid,
+      params.userId,
+      params.entityType,
+      params.baseVersion,
+    );
+    return { status: 'APPLIED', serverVersion: serverVersion + 1 };
+  },
 };
