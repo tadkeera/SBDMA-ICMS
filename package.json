@@ -1,6 +1,6 @@
 {
   "name": "sbdma-icms",
-  "version": "1.0.0-stage1",
+  "version": "1.0.0",
   "private": true,
   "description": "نظام الرقابة والإدارة الدوائية — الهيئة العليا للأدوية والمستلزمات الطبية (SBDMA-ICMS)",
   "scripts": {
@@ -15,7 +15,10 @@
     "prisma:generate": "prisma generate",
     "prisma:validate": "prisma validate",
     "prisma:migrate": "prisma migrate deploy",
-    "prisma:seed": "tsx prisma/seed.ts"
+    "prisma:seed": "tsx prisma/seed.ts",
+    "audit:verify": "tsx scripts/audit-verify.ts",
+    "backup:create": "tsx scripts/backup.ts",
+    "backup:test-restore": "tsx scripts/test-restore.ts"
   },
   "dependencies": {
     "@ant-design/icons": "^5.6.1",

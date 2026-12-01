@@ -1,0 +1,43 @@
+version: '3.9'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: sbdma_postgres16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: sbdma_icms
+      POSTGRES_USER: sbdma_migrator
+      POSTGRES_PASSWORD: ${POSTGRES_MIGRATOR_PASSWORD:-CHANGE_ME_MIGRATOR_PASSWORD}
+      TZ: Asia/Aden
+    ports:
+      - '5432:5432'
+    volumes:
+      - sbdma_pgdata:/var/lib/postgresql/data
+      - ./prisma/sql:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U sbdma_migrator -d sbdma_icms']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    container_name: sbdma_icms_app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      DEPLOYMENT_MODE: on-premise
+      APP_TIMEZONE: Asia/Aden
+    ports:
+      - '3000:3000'
+    volumes:
+      - sbdma_storage:/app/storage
+
+volumes:
+  sbdma_pgdata:
+  sbdma_storage:
