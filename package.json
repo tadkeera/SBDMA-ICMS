@@ -1,0 +1,48 @@
+{
+  "name": "sbdma-icms",
+  "version": "1.0.0-stage1",
+  "private": true,
+  "description": "نظام الرقابة والإدارة الدوائية — الهيئة العليا للأدوية والمستلزمات الطبية (SBDMA-ICMS)",
+  "scripts": {
+    "dev": "next dev -H 0.0.0.0 -p 3000",
+    "build": "next build",
+    "start": "next start -H 0.0.0.0 -p 3000",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src/",
+    "lint:arch": "eslint src/ && depcruise --config .dependency-cruiser.cjs src",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "prisma:generate": "prisma generate",
+    "prisma:validate": "prisma validate",
+    "prisma:migrate": "prisma migrate deploy",
+    "prisma:seed": "tsx prisma/seed.ts"
+  },
+  "dependencies": {
+    "@ant-design/icons": "^5.6.1",
+    "@prisma/client": "^6.5.0",
+    "@tanstack/react-query": "^5.69.0",
+    "antd": "^5.24.5",
+    "argon2": "^0.41.1",
+    "echarts": "^5.6.0",
+    "next": "^15.2.4",
+    "otplib": "^12.0.1",
+    "pino": "^9.6.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.10",
+    "@types/react": "^19.0.10",
+    "@types/react-dom": "^19.0.4",
+    "@typescript-eslint/eslint-plugin": "^8.26.1",
+    "@typescript-eslint/parser": "^8.26.1",
+    "dependency-cruiser": "^16.10.0",
+    "eslint": "^9.22.0",
+    "eslint-plugin-boundaries": "^5.0.1",
+    "prisma": "^6.5.0",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2",
+    "vitest": "^3.0.9"
+  }
+}
