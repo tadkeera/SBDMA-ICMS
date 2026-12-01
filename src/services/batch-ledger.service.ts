@@ -1,4 +1,5 @@
 import { BusinessRuleError } from '@/core/errors/AppError';
+import { addDecimal, isNegativeDecimal, isZeroDecimal } from '@/helpers/decimal';
 import type { BatchLedgerRepository, LedgerTxRecord } from '@/repositories/batch-ledger.repository';
 
 export type LedgerTxType =
@@ -33,7 +34,7 @@ export class BatchLedgerService {
       return existing;
     }
 
-    if (input.quantityDelta === 0) {
+    if (isZeroDecimal(input.quantityDelta)) {
       throw new BusinessRuleError(
         'ZERO_QUANTITY_DELTA',
         'لا يمكن تسجيل حركة كمية بقيمة صفر',
@@ -55,9 +56,9 @@ export class BatchLedgerService {
         );
       }
 
-      // TC-02 & TC-13: Strict Non-Negative Balance Guard
-      const projected = Number((lockedBatch.availableBalance + input.quantityDelta).toFixed(3));
-      if (projected < 0) {
+      // TC-02 & TC-13: Strict Non-Negative Balance Guard using exact Decimal arithmetic
+      const projected = addDecimal(lockedBatch.availableBalance, input.quantityDelta);
+      if (isNegativeDecimal(projected)) {
         throw new BusinessRuleError(
           'INSUFFICIENT_BALANCE',
           `الرصيد المتاح (${lockedBatch.availableBalance}) غير كافٍ لتنفيذ الحركة المطلوبة`,

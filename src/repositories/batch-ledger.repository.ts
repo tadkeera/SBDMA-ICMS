@@ -1,3 +1,4 @@
+import { addDecimal, isNegativeDecimal } from '@/helpers/decimal';
 import { prisma } from './prisma.client';
 
 export interface LedgerTxRecord {
@@ -71,8 +72,8 @@ export class BatchLedgerRepository {
         status: row.status,
       });
 
-      const nextBalance = Number((currentBalance + spec.quantityDelta).toFixed(3));
-      if (nextBalance < 0) {
+      const nextBalance = addDecimal(currentBalance, spec.quantityDelta);
+      if (isNegativeDecimal(nextBalance)) {
         throw new Error('NEGATIVE_BALANCE_GUARD');
       }
 

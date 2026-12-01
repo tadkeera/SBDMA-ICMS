@@ -1,5 +1,11 @@
 # سجل الإصدارات — CHANGELOG
 
+## [1.1.0] — 2026-12-01
+* **الهوية البصرية المؤسسية (`Inspection Management`):** ترقية `PortalShell` إلى شريط علوي Navy داكن (`#1a3668`) + قائمة جانبية قابلة للطي + مساحة عمل واسعة.
+* **لوحة المعلومات المؤسسية (`EnterpriseDashboard` + `GET /api/v1/dashboard/summary`):** 5 بطاقات KPI، شريط تصفية وبحث، جدول تفتيش منظم، رسم `Pass Rate Donut` عبر `Apache ECharts`، ولوحة النشاطات الأخيرة متصلة بقاعدة البيانات الفعلية.
+* **معالجة الدقة العشرية (`src/helpers/decimal.ts`):** استبدال الحساب العائم غير الآمن بحساب عشري دقيق (`BigInt` milli-units) في `batch-ledger.service.ts` و`batch-ledger.repository.ts`.
+* **استكمال `Offline Sync` الذري:** تطبيق التغيير الحقيقي على الكيان وتحديث `version` وتسجيل `PROCESSED` داخل معاملة قاعدة بيانات واحدة (`prisma.$transaction`).
+
 ## [1.0.0] — 2026-12-01
 * **المرحلة 0:** تحليل المتطلبات، مصفوفة `RTM`، `OPEN_QUESTIONS`، `RBAC_MATRIX`، `STANDARD_COMPLIANCE`، وسجلات `ADR-001..004`.
 * **المرحلة 1:** معمارية Modular Monolith مع فرض الحدود آلياً (`eslint-plugin-boundaries` + `dependency-cruiser`)، قاعدة بيانات PostgreSQL 16 (8 مخططات منطقية)، أدوار `sbdma_app`/`sbdma_migrator` وحماية `Append-Only`، المصادقة المستقلة (`Argon2id` + `TOTP 2FA`)، والسياسات الأمنية (`TC-16`).

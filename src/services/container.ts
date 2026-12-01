@@ -1,6 +1,7 @@
 import { AuditRepository } from '@/repositories/audit.repository';
 import { AuthRepository } from '@/repositories/auth.repository';
 import { BatchLedgerRepository } from '@/repositories/batch-ledger.repository';
+import { DashboardRepository } from '@/repositories/dashboard.repository';
 import { EnforcementRepository } from '@/repositories/enforcement.repository';
 import { InspectionRepository } from '@/repositories/inspection.repository';
 import { OfflineSyncRepository } from '@/repositories/offline-sync.repository';
@@ -26,6 +27,7 @@ const transitRepository = new TransitRepository();
 const inspectionRepository = new InspectionRepository();
 const enforcementRepository = new EnforcementRepository();
 const offlineSyncRepository = new OfflineSyncRepository();
+const dashboardRepository = new DashboardRepository();
 
 export const authService = new AuthService(authRepository);
 export const settingsService = new SettingsService(settingsRepository, cacheService);
@@ -77,12 +79,19 @@ export const offlineSyncGateway = {
       });
       return { status: 'CONFLICT_LOGGED', serverVersion, conflictId };
     }
-    await offlineSyncRepository.markOperationProcessed(
-      params.clientOperationUuid,
-      params.userId,
-      params.entityType,
-      params.baseVersion,
-    );
-    return { status: 'APPLIED', serverVersion: serverVersion + 1 };
+    const applied = await offlineSyncRepository.applyOperationAtomically({
+      clientOperationUuid: params.clientOperationUuid,
+      userId: params.userId,
+      entityType: params.entityType,
+      entityId: params.entityId,
+      baseVersion: params.baseVersion,
+      payload: params.payload,
+    });
+    return { status: 'APPLIED', serverVersion: applied.newVersion };
   },
+};
+
+export const dashboardQueryService = {
+  getSummary: (scope: { companyId: bigint | null; portId: bigint | null; branchId: bigint | null }) =>
+    dashboardRepository.getSummary(scope),
 };
