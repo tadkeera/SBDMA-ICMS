@@ -12,6 +12,53 @@ interface PortalShellProps {
   children: React.ReactNode;
 }
 
+const NAV_ITEMS = [
+  { href: '/', label: 'الرئيسية', icon: '🏛️' },
+  { href: '/control', label: 'الإدارة المركزية', icon: '🛡️' },
+  { href: '/employees', label: 'الموظفون والتفتيش', icon: '📋' },
+  { href: '/company', label: 'بوابة الشركات', icon: '🏢' },
+  { href: '/branches', label: 'الفروع ونقاط التفتيش', icon: '🚚' },
+];
+
+function PortalSidebar({ collapsed, isDark }: { collapsed: boolean; isDark: boolean }): React.ReactElement {
+  return (
+    <aside
+      aria-label="القائمة الجانبية للبوابات"
+      style={{
+        width: collapsed ? 68 : 230,
+        transition: 'width 0.2s ease',
+        background: isDark ? '#1e293b' : '#ffffff',
+        borderLeft: `1px solid ${isDark ? '#334155' : ENTERPRISE_PALETTE.borderLight}`,
+        padding: '16px 10px',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 6,
+      }}
+    >
+      {NAV_ITEMS.map((item) => (
+        <Link
+          key={item.href}
+          href={item.href}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 10,
+            padding: '10px 12px',
+            borderRadius: 8,
+            textDecoration: 'none',
+            color: 'inherit',
+            fontWeight: 600,
+            fontSize: 14,
+          }}
+        >
+          <span>{item.icon}</span>
+          {!collapsed && <span>{item.label}</span>}
+        </Link>
+      ))}
+    </aside>
+  );
+}
+
 export function PortalShell({
   titleAr,
   subtitleAr,
@@ -20,7 +67,6 @@ export function PortalShell({
 }: PortalShellProps): React.ReactElement {
   const [themeMode, setThemeMode] = useState<ThemeMode>('light');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-
   const isDark = themeMode === 'dark';
 
   return (
@@ -34,7 +80,6 @@ export function PortalShell({
           flexDirection: 'column',
         }}
       >
-        {/* Enterprise Navy Top Header Bar */}
         <header
           style={{
             display: 'flex',
@@ -68,14 +113,7 @@ export function PortalShell({
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <strong style={{ fontSize: 17 }}>SBDMA-ICMS — {titleAr}</strong>
-                <span
-                  style={{
-                    padding: '2px 8px',
-                    borderRadius: 999,
-                    fontSize: 11,
-                    background: 'rgba(255,255,255,0.2)',
-                  }}
-                >
+                <span style={{ padding: '2px 8px', borderRadius: 999, fontSize: 11, background: 'rgba(255,255,255,0.2)' }}>
                   {portalBadge}
                 </span>
               </div>
@@ -88,13 +126,7 @@ export function PortalShell({
               aria-label="اختيار مظهر الواجهة"
               value={themeMode}
               onChange={(e) => setThemeMode(e.target.value as ThemeMode)}
-              style={{
-                padding: '5px 10px',
-                borderRadius: 6,
-                border: '1px solid rgba(255,255,255,0.3)',
-                background: 'rgba(15,23,42,0.35)',
-                color: '#ffffff',
-              }}
+              style={{ padding: '5px 10px', borderRadius: 6, border: '1px solid rgba(255,255,255,0.3)', background: 'rgba(15,23,42,0.35)', color: '#ffffff' }}
             >
               <option value="light" style={{ color: '#0f172a' }}>فاتح (Light)</option>
               <option value="dark" style={{ color: '#0f172a' }}>داكن (Dark)</option>
@@ -102,64 +134,15 @@ export function PortalShell({
             </select>
             <Link
               href="/login"
-              style={{
-                padding: '6px 12px',
-                borderRadius: 6,
-                background: 'rgba(255,255,255,0.16)',
-                color: '#ffffff',
-                textDecoration: 'none',
-                fontSize: 13,
-                fontWeight: 600,
-              }}
+              style={{ padding: '6px 12px', borderRadius: 6, background: 'rgba(255,255,255,0.16)', color: '#ffffff', textDecoration: 'none', fontSize: 13, fontWeight: 600 }}
             >
               تسجيل الدخول
             </Link>
           </div>
         </header>
 
-        {/* Enterprise Body: Collapsible Sidebar + Wide Workspace */}
         <div style={{ display: 'flex', flex: 1 }}>
-          <aside
-            aria-label="القائمة الجانبية للبوابات"
-            style={{
-              width: sidebarCollapsed ? 68 : 230,
-              transition: 'width 0.2s ease',
-              background: isDark ? '#1e293b' : '#ffffff',
-              borderLeft: `1px solid ${isDark ? '#334155' : ENTERPRISE_PALETTE.borderLight}`,
-              padding: '16px 10px',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 6,
-            }}
-          >
-            {[
-              { href: '/', label: 'الرئيسية', icon: '🏛️' },
-              { href: '/control', label: 'الإدارة المركزية', icon: '🛡️' },
-              { href: '/employees', label: 'الموظفون والتفتيش', icon: '📋' },
-              { href: '/company', label: 'بوابة الشركات', icon: '🏢' },
-              { href: '/branches', label: 'الفروع ونقاط التفتيش', icon: '🚚' },
-            ].map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 10,
-                  padding: '10px 12px',
-                  borderRadius: 8,
-                  textDecoration: 'none',
-                  color: 'inherit',
-                  fontWeight: 600,
-                  fontSize: 14,
-                }}
-              >
-                <span>{item.icon}</span>
-                {!sidebarCollapsed && <span>{item.label}</span>}
-              </Link>
-            ))}
-          </aside>
-
+          <PortalSidebar collapsed={sidebarCollapsed} isDark={isDark} />
           <div style={{ flex: 1, padding: 20, maxWidth: 1440, margin: '0 auto', width: '100%' }}>
             {children}
           </div>
