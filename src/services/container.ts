@@ -1,6 +1,8 @@
 import { AuditRepository } from '@/repositories/audit.repository';
 import { AuthRepository } from '@/repositories/auth.repository';
 import { BatchLedgerRepository } from '@/repositories/batch-ledger.repository';
+import { EnforcementRepository } from '@/repositories/enforcement.repository';
+import { InspectionRepository } from '@/repositories/inspection.repository';
 import { SettingsRepository } from '@/repositories/settings.repository';
 import { ShipmentRepository } from '@/repositories/shipment.repository';
 import { TransitRepository } from '@/repositories/transit.repository';
@@ -20,6 +22,8 @@ const auditRepository = new AuditRepository();
 const batchLedgerRepository = new BatchLedgerRepository();
 const shipmentRepository = new ShipmentRepository();
 const transitRepository = new TransitRepository();
+const inspectionRepository = new InspectionRepository();
+const enforcementRepository = new EnforcementRepository();
 
 export const authService = new AuthService(authRepository);
 export const settingsService = new SettingsService(settingsRepository, cacheService);
@@ -35,3 +39,14 @@ export const regulatoryWorkflowService = new RegulatoryWorkflowService(
   transitService,
   auditService,
 );
+
+export const inspectionQueryService = {
+  list: (params: { page: number; pageSize: number }) => inspectionRepository.listInspections(params),
+};
+
+export const enforcementQueryService = {
+  listViolations: (
+    scope: { companyId: bigint | null; portId: bigint | null; branchId: bigint | null },
+    params: { page: number; pageSize: number },
+  ) => enforcementRepository.listScopedViolations(scope, params),
+};

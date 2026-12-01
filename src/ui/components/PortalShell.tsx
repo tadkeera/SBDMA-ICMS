@@ -62,6 +62,7 @@ export function PortalShell({
 
           <nav aria-label="Portal Navigation" style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
             <Link href="/">الرئيسية</Link>
+            <Link href="/login">تسجيل الدخول</Link>
             <Link href="/control">الإدارة التقنية</Link>
             <Link href="/employees">الموظفون والرقابة</Link>
             <Link href="/company">الشركات</Link>
