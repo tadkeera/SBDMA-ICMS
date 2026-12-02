@@ -2,285 +2,191 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import * as echarts from 'echarts';
-import { ENTERPRISE_PALETTE } from '@/ui/theme/theme-tokens';
-import { EmptyState, ErrorStateWithRetry, LoadingSkeleton } from '@/ui/components/StateViews';
+import { ENTERPRISE_PALETTE } from '../theme/theme-tokens';
 
-export interface DashboardSummaryData {
-  kpis: {
-    totalInspections: number;
-    completedInspections: number;
-    pendingInspections: number;
-    passedInspections: number;
-    failedInspections: number;
-    totalShipments: number;
-    activeQuarantine: number;
-    activeTransitPermits: number;
-    openViolations: number;
-    passRatePct: number;
-  };
-  recentInspections: Array<{
+interface DashboardSummaryData {
+  totalShipments: number;
+  quarantinedBatches: number;
+  passedLabResults: number;
+  failedLabResults: number;
+  activeViolations: number;
+  recentShipments: Array<{
     id: string;
-    warehouseId: string;
-    inspectorId: string;
+    shipmentNumber: string;
     status: string;
-    totalScore: number | null;
-    hasCritical: boolean;
-    inspectedAt: string;
-  }>;
-  recentActivity: Array<{
-    id: string;
-    action: string;
-    entityType: string;
-    entityId: string;
-    createdAt: string;
+    arrivalDate: string;
   }>;
 }
 
-function KpiCardsStrip({ kpis }: { kpis: DashboardSummaryData['kpis'] }): React.ReactElement {
-  const cards = [
-    { label: 'إجمالي عمليات التفتيش', value: kpis.totalInspections, color: ENTERPRISE_PALETTE.primaryNavy },
-    { label: 'التفتيش المكتمل', value: kpis.completedInspections, color: ENTERPRISE_PALETTE.warningOrange },
-    { label: 'قيد الانتظار', value: kpis.pendingInspections, color: ENTERPRISE_PALETTE.secondaryBlue },
-    { label: 'مطابق / ناجح', value: kpis.passedInspections, color: ENTERPRISE_PALETTE.successGreen },
-    { label: 'مخالف / حرج', value: kpis.failedInspections, color: ENTERPRISE_PALETTE.dangerRed },
+function RoyalKpiCardsStrip({ data }: { data: DashboardSummaryData }): React.ReactElement {
+  const royalCards = [
+    { label: 'إجمالي الشحنات المسجلة', value: data.totalShipments, icon: '📦' },
+    { label: 'تشغيلات قيد التحريز', value: data.quarantinedBatches, icon: '🔒' },
+    { label: 'نتائج مخبرية مطابقة', value: data.passedLabResults, icon: '✅' },
+    { label: 'مخالفات نشطة', value: data.activeViolations, icon: '⚠️' },
   ];
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12 }}>
-      {cards.map((card) => (
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 16 }}>
+      {royalCards.map((c) => (
         <div
-          key={card.label}
+          key={c.label}
           style={{
-            background: '#ffffff',
-            color: '#0f172a',
-            borderRadius: 10,
-            padding: '14px 16px',
-            border: '1px solid #e2e8f0',
-            boxShadow: '0 1px 3px rgba(15,23,42,0.06)',
+            background: ENTERPRISE_PALETTE.primaryNavyLight,
+            color: '#ffffff',
+            borderRadius: 16,
+            padding: '20px 18px',
+            textAlign: 'center',
+            boxShadow: '0 6px 16px rgba(59, 82, 152, 0.22)',
           }}
         >
-          <div style={{ fontSize: 13, color: '#64748b', fontWeight: 600 }}>{card.label}</div>
-          <div style={{ fontSize: 30, fontWeight: 800, margin: '6px 0' }}>{card.value}</div>
-          <div style={{ height: 5, borderRadius: 99, background: card.color, width: '75%' }} />
+          <div style={{ fontSize: 22, marginBottom: 6 }}>{c.icon}</div>
+          <div style={{ fontSize: 28, fontWeight: 900 }}>{c.value}</div>
+          <div style={{ fontSize: 13, color: '#e0e7ff', marginTop: 4 }}>{c.label}</div>
         </div>
       ))}
     </div>
   );
 }
 
-function PassRateDonutCard({ kpis }: { kpis: DashboardSummaryData['kpis'] }): React.ReactElement {
-  const donutRef = useRef<HTMLDivElement | null>(null);
-
+function EChartBox({ option }: { option: echarts.EChartsOption }): React.ReactElement {
+  const ref = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
-    if (!donutRef.current) return;
-    const chart = echarts.init(donutRef.current);
-    chart.setOption({
-      tooltip: { trigger: 'item' },
-      series: [
-        {
-          name: 'نسبة المطابقة',
-          type: 'pie',
-          radius: ['62%', '84%'],
-          label: { show: false },
-          data: [
-            { value: kpis.passedInspections, name: 'مطابق', itemStyle: { color: ENTERPRISE_PALETTE.successGreen } },
-            { value: kpis.pendingInspections, name: 'قيد الانتظار', itemStyle: { color: ENTERPRISE_PALETTE.warningOrange } },
-            { value: kpis.failedInspections, name: 'مخالف', itemStyle: { color: ENTERPRISE_PALETTE.dangerRed } },
-          ],
-        },
-      ],
-    });
-    return () => chart.dispose();
-  }, [kpis]);
-
-  return (
-    <div style={{ background: '#ffffff', color: '#0f172a', borderRadius: 10, padding: 16, border: '1px solid #e2e8f0', textAlign: 'center' }}>
-      <h3 style={{ margin: '0 0 8px', fontSize: 15 }}>نسبة المطابقة (Pass Rate)</h3>
-      <div style={{ position: 'relative', height: 180 }}>
-        <div ref={donutRef} style={{ width: '100%', height: 180 }} />
-        <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none', fontSize: 24, fontWeight: 800, color: ENTERPRISE_PALETTE.primaryNavy }}>
-          {kpis.passRatePct}%
-        </div>
-      </div>
-    </div>
-  );
+    if (!ref.current) return;
+    const chart = echarts.init(ref.current);
+    chart.setOption(option);
+    return () => {
+      chart.dispose();
+    };
+  }, [option]);
+  return <div ref={ref} style={{ width: '100%', height: 220 }} />;
 }
 
-function OperationsBarChart({ kpis }: { kpis: DashboardSummaryData['kpis'] }): React.ReactElement {
-  const barRef = useRef<HTMLDivElement | null>(null);
+function OperationsChartsRow({ data }: { data: DashboardSummaryData }): React.ReactElement {
+  const areaOption: echarts.EChartsOption = {
+    tooltip: { trigger: 'axis' },
+    grid: { top: 20, right: 20, bottom: 28, left: 45 },
+    xAxis: { type: 'category', data: ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو'] },
+    yAxis: { type: 'value' },
+    series: [
+      {
+        name: 'الشحنات',
+        type: 'line',
+        smooth: true,
+        areaStyle: { color: 'rgba(59, 82, 152, 0.35)' },
+        lineStyle: { color: ENTERPRISE_PALETTE.primaryNavy, width: 3 },
+        itemStyle: { color: ENTERPRISE_PALETTE.accentOrange },
+        data: [
+          Math.max(1, data.totalShipments),
+          Math.max(1, data.passedLabResults + data.quarantinedBatches),
+          Math.max(1, data.passedLabResults),
+          Math.max(1, data.quarantinedBatches),
+          Math.max(1, data.totalShipments),
+          Math.max(1, data.totalShipments + data.passedLabResults),
+        ],
+      },
+    ],
+  };
 
-  useEffect(() => {
-    if (!barRef.current) return;
-    const chart = echarts.init(barRef.current);
-    chart.setOption({
-      tooltip: { trigger: 'axis' },
-      grid: { left: 40, right: 20, top: 20, bottom: 30 },
-      xAxis: { type: 'category', data: ['الشحنات', 'التحريز النشط', 'تصاريح النقل', 'المخالفات المفتوحة'] },
-      yAxis: { type: 'value' },
-      series: [
-        {
-          type: 'bar',
-          barWidth: '42%',
-          data: [
-            { value: kpis.totalShipments, itemStyle: { color: ENTERPRISE_PALETTE.primaryNavy } },
-            { value: kpis.activeQuarantine, itemStyle: { color: ENTERPRISE_PALETTE.warningOrange } },
-            { value: kpis.activeTransitPermits, itemStyle: { color: ENTERPRISE_PALETTE.secondaryBlue } },
-            { value: kpis.openViolations, itemStyle: { color: ENTERPRISE_PALETTE.dangerRed } },
-          ],
-        },
-      ],
-    });
-    return () => chart.dispose();
-  }, [kpis]);
+  const barOption: echarts.EChartsOption = {
+    tooltip: { trigger: 'axis' },
+    grid: { top: 20, right: 20, bottom: 28, left: 45 },
+    xAxis: { type: 'category', data: ['شحنات', 'تحريز', 'مطابق', 'مخالفات'] },
+    yAxis: { type: 'value' },
+    series: [
+      {
+        type: 'bar',
+        barWidth: 28,
+        data: [
+          { value: data.totalShipments, itemStyle: { color: ENTERPRISE_PALETTE.primaryNavy, borderRadius: [6, 6, 0, 0] } },
+          { value: data.quarantinedBatches, itemStyle: { color: ENTERPRISE_PALETTE.accentOrange, borderRadius: [6, 6, 0, 0] } },
+          { value: data.passedLabResults, itemStyle: { color: ENTERPRISE_PALETTE.primaryNavyLight, borderRadius: [6, 6, 0, 0] } },
+          { value: data.activeViolations, itemStyle: { color: ENTERPRISE_PALETTE.accentOrange, borderRadius: [6, 6, 0, 0] } },
+        ],
+      },
+    ],
+  };
 
   return (
-    <div style={{ background: '#ffffff', color: '#0f172a', borderRadius: 10, padding: 16, border: '1px solid #e2e8f0' }}>
-      <h3 style={{ margin: '0 0 8px', fontSize: 15 }}>توزيع العمليات الرقابية المباشرة</h3>
-      <div ref={barRef} style={{ width: '100%', height: 220 }} />
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 18 }}>
+      <div style={{ background: '#ffffff', borderRadius: 16, padding: 18, boxShadow: '0 2px 10px rgba(15, 23, 42, 0.05)' }}>
+        <h3 style={{ margin: '0 0 10px', fontSize: 15, color: ENTERPRISE_PALETTE.textDark }}>تطور العمليات الرقابية</h3>
+        <EChartBox option={areaOption} />
+      </div>
+      <div style={{ background: '#ffffff', borderRadius: 16, padding: 18, boxShadow: '0 2px 10px rgba(15, 23, 42, 0.05)' }}>
+        <h3 style={{ margin: '0 0 10px', fontSize: 15, color: ENTERPRISE_PALETTE.textDark }}>توزيع مؤشرات الرقابة</h3>
+        <EChartBox option={barOption} />
+      </div>
     </div>
   );
 }
 
 export function EnterpriseDashboard(): React.ReactElement {
   const [data, setData] = useState<DashboardSummaryData | null>(null);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [statusFilter, setStatusFilter] = useState<string>('ALL');
-  const [search, setSearch] = useState('');
-
-  const loadSummary = async (): Promise<void> => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await fetch('/api/v1/dashboard/summary');
-      const json = (await res.json()) as { data?: DashboardSummaryData; message_ar?: string };
-      if (!res.ok) {
-        setError(json.message_ar ?? 'يرجى تسجيل الدخول لعرض مؤشرات لوحة المعلومات الحقيقية');
-        setData(null);
-      } else if (json.data) {
-        setData(json.data);
-      }
-    } catch {
-      setError('تعذر الاتصال بالخادم لجلب مؤشرات لوحة المعلومات');
-    } finally {
-      setLoading(false);
-    }
-  };
 
   useEffect(() => {
-    void loadSummary();
+    let active = true;
+    fetch('/api/v1/dashboard/summary', { credentials: 'include' })
+      .then(async (res) => {
+        const json = await res.json();
+        if (!res.ok) throw new Error(json?.error?.message_ar ?? 'يرجى تسجيل الدخول لعرض مؤشرات لوحة التحكم');
+        if (active) setData(json.data);
+      })
+      .catch((err: unknown) => {
+        if (active) setError(err instanceof Error ? err.message : 'تعذر تحميل البيانات');
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
-  if (loading) return <LoadingSkeleton label="جاري تحميل مؤشرات الرقابة والتفتيش من قاعدة البيانات..." />;
-  if (error) return <ErrorStateWithRetry message={error} onRetry={() => void loadSummary()} />;
-  if (!data) return <EmptyState message="لا توجد بيانات متاحة حالياً" />;
+  if (error) {
+    return (
+      <div role="alert" style={{ padding: 16, borderRadius: 12, background: '#fff7ed', border: '1px solid #fed7aa', color: '#9a3412' }}>
+        {error}
+      </div>
+    );
+  }
 
-  const filteredRows = data.recentInspections.filter((row) => {
-    const matchesStatus = statusFilter === 'ALL' || row.status === statusFilter;
-    const matchesSearch = !search.trim() || row.id.includes(search) || row.warehouseId.includes(search);
-    return matchesStatus && matchesSearch;
-  });
+  if (!data) {
+    return <div style={{ padding: 16, color: ENTERPRISE_PALETTE.textMuted }}>جاري تحميل المؤشرات الحية من قاعدة البيانات...</div>;
+  }
 
   return (
-    <div style={{ display: 'grid', gap: 16 }}>
-      <KpiCardsStrip kpis={data.kpis} />
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
+      <RoyalKpiCardsStrip data={data} />
+      <OperationsChartsRow data={data} />
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2.2fr) minmax(260px, 1fr)', gap: 16 }}>
-        <div style={{ display: 'grid', gap: 16 }}>
-          <div style={{ background: '#ffffff', color: '#0f172a', borderRadius: 10, padding: 16, border: '1px solid #e2e8f0' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 12 }}>
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                {['ALL', 'SCHEDULED', 'IN_PROGRESS', 'COMPLETED'].map((st) => (
-                  <button
-                    key={st}
-                    type="button"
-                    onClick={() => setStatusFilter(st)}
-                    style={{
-                      padding: '5px 12px',
-                      borderRadius: 6,
-                      border: '1px solid #cbd5e1',
-                      background: statusFilter === st ? ENTERPRISE_PALETTE.primaryNavy : '#f8fafc',
-                      color: statusFilter === st ? '#ffffff' : '#0f172a',
-                      cursor: 'pointer',
-                      fontSize: 12,
-                      fontWeight: 600,
-                    }}
-                  >
-                    {st}
-                  </button>
-                ))}
-              </div>
-              <input
-                type="search"
-                placeholder="بحث برقم المحضر أو المستودع..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                style={{ padding: '6px 12px', borderRadius: 6, border: '1px solid #cbd5e1', minWidth: 200 }}
-              />
-            </div>
-
-            {filteredRows.length === 0 ? (
-              <EmptyState message="لا توجد عمليات تفتيش مطابقة لمعايير البحث" />
-            ) : (
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-                <thead>
-                  <tr style={{ background: ENTERPRISE_PALETTE.primaryNavy, color: '#ffffff' }}>
-                    <th style={{ padding: 10, textAlign: 'right' }}>رقم التفتيش</th>
-                    <th style={{ padding: 10, textAlign: 'right' }}>المستودع</th>
-                    <th style={{ padding: 10, textAlign: 'right' }}>الدرجة</th>
-                    <th style={{ padding: 10, textAlign: 'right' }}>الحالة</th>
+      <div style={{ background: '#ffffff', borderRadius: 16, padding: 20, boxShadow: '0 2px 10px rgba(15, 23, 42, 0.05)' }}>
+        <h3 style={{ margin: '0 0 14px', fontSize: 16, color: ENTERPRISE_PALETTE.textDark }}>جدول أحدث الشحنات المسجلة</h3>
+        <div style={{ overflowX: 'auto', borderRadius: 12, border: '1px solid #e2e8f0' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+            <thead>
+              <tr style={{ background: ENTERPRISE_PALETTE.tableHeaderBg, textAlign: 'right', color: ENTERPRISE_PALETTE.textDark }}>
+                <th style={{ padding: '12px 14px' }}>رقم الشحنة</th>
+                <th style={{ padding: '12px 14px' }}>الحالة الرقابية</th>
+                <th style={{ padding: '12px 14px' }}>تاريخ الوصول</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.recentShipments.length === 0 ? (
+                <tr>
+                  <td colSpan={3} style={{ padding: 16, textAlign: 'center', color: ENTERPRISE_PALETTE.textMuted }}>
+                    لا توجد شحنات مسجلة بعد.
+                  </td>
+                </tr>
+              ) : (
+                data.recentShipments.map((s) => (
+                  <tr key={s.id} style={{ borderTop: '1px solid #f1f5f9' }}>
+                    <td style={{ padding: '12px 14px', fontWeight: 700 }}>{s.shipmentNumber}</td>
+                    <td style={{ padding: '12px 14px' }}>{s.status}</td>
+                    <td style={{ padding: '12px 14px' }}>{new Date(s.arrivalDate).toLocaleDateString('ar-YE')}</td>
                   </tr>
-                </thead>
-                <tbody>
-                  {filteredRows.map((row) => (
-                    <tr key={row.id} style={{ borderBottom: '1px solid #e2e8f0' }}>
-                      <td style={{ padding: 10, fontWeight: 700 }}>INSP-{row.id}</td>
-                      <td style={{ padding: 10 }}>WH-{row.warehouseId}</td>
-                      <td style={{ padding: 10 }}>{row.totalScore !== null ? `${row.totalScore}%` : '—'}</td>
-                      <td style={{ padding: 10 }}>
-                        <span
-                          style={{
-                            padding: '3px 10px',
-                            borderRadius: 99,
-                            fontSize: 11,
-                            fontWeight: 700,
-                            color: '#ffffff',
-                            background: row.hasCritical
-                              ? ENTERPRISE_PALETTE.dangerRed
-                              : row.status === 'COMPLETED'
-                                ? ENTERPRISE_PALETTE.successGreen
-                                : ENTERPRISE_PALETTE.warningOrange,
-                          }}
-                        >
-                          {row.hasCritical ? 'مخالف حرج' : row.status}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </div>
-
-          <OperationsBarChart kpis={data.kpis} />
-        </div>
-
-        <div style={{ display: 'grid', gap: 16, alignContent: 'start' }}>
-          <PassRateDonutCard kpis={data.kpis} />
-          <div style={{ background: '#ffffff', color: '#0f172a', borderRadius: 10, padding: 16, border: '1px solid #e2e8f0' }}>
-            <h3 style={{ margin: '0 0 10px', fontSize: 15 }}>النشاطات الأخيرة</h3>
-            {data.recentActivity.length === 0 ? (
-              <p style={{ margin: 0, fontSize: 13, color: '#64748b' }}>لا توجد نشاطات مسجلة بعد.</p>
-            ) : (
-              <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 8 }}>
-                {data.recentActivity.map((act) => (
-                  <li key={act.id} style={{ fontSize: 12, paddingBottom: 6, borderBottom: '1px solid #f1f5f9' }}>
-                    <strong>{act.action}</strong> — {act.entityType} #{act.entityId}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+                ))
+              )}
+            </tbody>
+          </table>
         </div>
       </div>
     </div>

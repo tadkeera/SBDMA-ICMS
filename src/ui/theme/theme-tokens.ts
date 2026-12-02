@@ -4,16 +4,18 @@ import { theme as antdTheme } from 'antd';
 export type ThemeMode = 'light' | 'dark' | 'high-contrast';
 
 export const ENTERPRISE_PALETTE = {
-  primaryNavy: '#1a3668',
-  primaryNavyLight: '#244785',
-  secondaryBlue: '#2563eb',
+  primaryNavy: '#3b5298',
+  primaryNavyLight: '#3e56a3',
+  secondaryBlue: '#4f6bed',
+  accentOrange: '#f59e42',
   successGreen: '#16a34a',
   warningOrange: '#f59e0b',
-  dangerRed: '#dc2626',
-  bgLight: '#f1f5f9',
+  dangerRed: '#ef4444',
+  bgLight: '#f7f8fc',
+  tableHeaderBg: '#dde2f0',
   cardBg: '#ffffff',
   borderLight: '#e2e8f0',
-  textDark: '#0f172a',
+  textDark: '#1e293b',
   textMuted: '#64748b',
 } as const;
 
@@ -22,9 +24,9 @@ export function buildAntdTheme(mode: ThemeMode): ThemeConfig {
     return {
       algorithm: antdTheme.darkAlgorithm,
       token: {
-        colorPrimary: '#3b82f6',
+        colorPrimary: '#4f6bed',
         colorBgBase: '#0f172a',
-        borderRadius: 8,
+        borderRadius: 12,
         fontFamily: 'system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif',
       },
     };
@@ -53,7 +55,7 @@ export function buildAntdTheme(mode: ThemeMode): ThemeConfig {
       colorWarning: ENTERPRISE_PALETTE.warningOrange,
       colorError: ENTERPRISE_PALETTE.dangerRed,
       colorBgLayout: ENTERPRISE_PALETTE.bgLight,
-      borderRadius: 8,
+      borderRadius: 12,
       fontFamily: 'system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif',
     },
   };

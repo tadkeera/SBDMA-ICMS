@@ -175,13 +175,15 @@ async function main(): Promise<void> {
 
   // 6. Initial Users (Argon2id hashed)
   const defaultPasswordHash = await argon2.hash('Sbdma@2026!Secure', { type: argon2.argon2id });
+  const adminPasswordHash = await argon2.hash('Admin@Sbdma2026!', { type: argon2.argon2id });
 
   const usersData = [
-    { username: 'sysadmin', email: 'sysadmin@sbdma.gov.ye', fullNameAr: 'مدير النظام التقني', fullNameEn: 'Technical Admin', roleCode: 'sys_admin', portId: null, branchId: null, companyId: null },
-    { username: 'director', email: 'director@sbdma.gov.ye', fullNameAr: 'مدير الإدارة الرقابية', fullNameEn: 'Regulatory Director', roleCode: 'reg_director', portId: null, branchId: null, companyId: null },
-    { username: 'inspector_aden', email: 'inspector.aden@sbdma.gov.ye', fullNameAr: 'مفتش ميناء عدن', fullNameEn: 'Aden Port Inspector', roleCode: 'port_inspector', portId: adenPort.id, branchId: null, companyId: null },
-    { username: 'branch_aden', email: 'branch.aden@sbdma.gov.ye', fullNameAr: 'موظف فرع عدن', fullNameEn: 'Aden Branch Officer', roleCode: 'branch_officer', portId: null, branchId: adenBranch.id, companyId: null },
-    { username: 'company_aden', email: 'admin@adenpharma.ye', fullNameAr: 'مدير شركة عدن للأدوية', fullNameEn: 'Aden Pharma Admin', roleCode: 'company_admin', portId: null, branchId: null, companyId: demoCompany.id },
+    { username: 'admin', email: 'admin@sbdma.gov.ye', fullNameAr: 'المسؤول العام للنظام', fullNameEn: 'System Administrator', roleCode: 'sys_admin', portId: null, branchId: null, companyId: null, passwordHash: adminPasswordHash },
+    { username: 'sysadmin', email: 'sysadmin@sbdma.gov.ye', fullNameAr: 'مدير النظام التقني', fullNameEn: 'Technical Admin', roleCode: 'sys_admin', portId: null, branchId: null, companyId: null, passwordHash: defaultPasswordHash },
+    { username: 'director', email: 'director@sbdma.gov.ye', fullNameAr: 'مدير الإدارة الرقابية', fullNameEn: 'Regulatory Director', roleCode: 'reg_director', portId: null, branchId: null, companyId: null, passwordHash: defaultPasswordHash },
+    { username: 'inspector_aden', email: 'inspector.aden@sbdma.gov.ye', fullNameAr: 'مفتش ميناء عدن', fullNameEn: 'Aden Port Inspector', roleCode: 'port_inspector', portId: adenPort.id, branchId: null, companyId: null, passwordHash: defaultPasswordHash },
+    { username: 'branch_aden', email: 'branch.aden@sbdma.gov.ye', fullNameAr: 'موظف فرع عدن', fullNameEn: 'Aden Branch Officer', roleCode: 'branch_officer', portId: null, branchId: adenBranch.id, companyId: null, passwordHash: defaultPasswordHash },
+    { username: 'company_aden', email: 'admin@adenpharma.ye', fullNameAr: 'مدير شركة عدن للأدوية', fullNameEn: 'Aden Pharma Admin', roleCode: 'company_admin', portId: null, branchId: null, companyId: demoCompany.id, passwordHash: defaultPasswordHash },
   ];
 
   for (const u of usersData) {
@@ -195,7 +197,7 @@ async function main(): Promise<void> {
         email: u.email,
         fullNameAr: u.fullNameAr,
         fullNameEn: u.fullNameEn,
-        passwordHash: defaultPasswordHash,
+        passwordHash: u.passwordHash,
         roleId,
         portId: u.portId,
         branchId: u.branchId,
