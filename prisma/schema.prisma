@@ -496,6 +496,36 @@ model QuarantineReleaseRequest {
   @@schema("regulatory")
 }
 
+// Section 5: Manual Physical Import Document Receiving (ready for future electronic integration)
+model ImportDocumentReceipt {
+  id                     BigInt    @id @default(autoincrement())
+  importPermitNumber     String    @map("import_permit_number") @db.VarChar(80)
+  permitIssueDate        DateTime  @map("permit_issue_date")
+  permitExpiryDate       DateTime  @map("permit_expiry_date")
+  companyId              BigInt    @map("company_id")
+  importDeptRefNumber    String?   @map("import_dept_ref_number") @db.VarChar(80)
+  physicalRefNumber      String    @map("physical_ref_number") @db.VarChar(80)
+  deliveringDepartment   String    @map("delivering_department") @db.VarChar(150)
+  receivedDate           DateTime  @map("received_date")
+  receivingOfficerId     BigInt    @map("receiving_officer_id")
+  documentCount          Int       @map("document_count")
+  documentCategoriesJson Json      @map("document_categories_json")
+  documentCondition      String    @map("document_condition") @db.VarChar(60)
+  receivingStatus        String    @default("RECEIVED") @map("receiving_status") @db.VarChar(40)
+  sourceMode             String    @default("MANUAL_HARDCOPY") @map("source_mode") @db.VarChar(30)
+  verifiedById           BigInt?   @map("verified_by_id")
+  verifiedAt             DateTime? @map("verified_at")
+  discrepanciesJson      Json?     @map("discrepancies_json")
+  notes                  String?   @db.Text
+  createdAt              DateTime  @default(now()) @map("created_at")
+  updatedAt              DateTime  @updatedAt @map("updated_at")
+
+  @@index([importPermitNumber])
+  @@index([companyId, receivingStatus])
+  @@map("import_document_receipts")
+  @@schema("regulatory")
+}
+
 // =============================================================================
 // SCHEMA 3: inventory — Batch Ledger (Append-Only) & Transit Permits
 // =============================================================================

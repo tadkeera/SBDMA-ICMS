@@ -5,6 +5,7 @@ import { DashboardRepository } from '@/repositories/dashboard.repository';
 import { EnforcementRepository } from '@/repositories/enforcement.repository';
 import { InspectionRepository } from '@/repositories/inspection.repository';
 import { OfflineSyncRepository } from '@/repositories/offline-sync.repository';
+import { PortsClearanceRepository } from '@/repositories/ports-clearance.repository';
 import { SettingsRepository } from '@/repositories/settings.repository';
 import { ShipmentRepository } from '@/repositories/shipment.repository';
 import { TransitRepository } from '@/repositories/transit.repository';
@@ -28,6 +29,7 @@ const inspectionRepository = new InspectionRepository();
 const enforcementRepository = new EnforcementRepository();
 const offlineSyncRepository = new OfflineSyncRepository();
 const dashboardRepository = new DashboardRepository();
+const portsClearanceRepository = new PortsClearanceRepository();
 
 export const authService = new AuthService(authRepository);
 export const settingsService = new SettingsService(settingsRepository, cacheService);
@@ -94,4 +96,13 @@ export const offlineSyncGateway = {
 export const dashboardQueryService = {
   getSummary: (scope: { companyId: bigint | null; portId: bigint | null; branchId: bigint | null }) =>
     dashboardRepository.getSummary(scope),
+};
+
+export const portsClearanceGateway = {
+  listReceipts: (params: { page: number; pageSize: number }) =>
+    portsClearanceRepository.listReceipts(params),
+  createReceipt: (
+    input: Parameters<PortsClearanceRepository['createReceipt']>[0],
+    officerId: bigint,
+  ) => portsClearanceRepository.createReceipt(input, officerId),
 };
