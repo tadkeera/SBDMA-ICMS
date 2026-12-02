@@ -1,5 +1,11 @@
 # سجل الإصدارات — CHANGELOG
 
+## [1.4.0] — 2026-12-01
+* **محرك قرارات الإفراج الجمركي على مستوى التشغيلة (`ClearanceDecisionEngineService`):**
+  * دعم القرارات المتعددة (`TEMPORARY_RELEASE`, `FINAL_RELEASE`, `REJECTED`) مع التحقق الإلزامي من شهادة التحليل (`CoA`) وسلسلة التبريد والصلاحية المتبقية ونتائج المختبر.
+  * دعم القرارات المختلطة داخل نفس الشحنة (`PARTIALLY_RELEASED`, `FULLY_RELEASED`, `FULLY_REJECTED`).
+  * منع الانتقالات غير الصالحة للحالات وحفظ سجل قرارات غير قابل للتعديل (`ImmutableDecisionRecord`) عبر `POST /api/v1/ports-clearance/decisions`.
+
 ## [1.3.0] — 2026-12-01
 * **وحدة رقابة المنافذ والإفراج الجمركي (`Ports & Clearance Module`):**
   * إضافة جدول `regulatory.import_document_receipts` لاستلام وتسجيل مستندات إذن الاستيراد الورقية يدوياً (`MANUAL_HARDCOPY`) مع جاهزية الربط الإلكتروني المستقبلي.

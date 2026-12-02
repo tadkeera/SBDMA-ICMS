@@ -28,3 +28,20 @@ export const registerPhysicalReceiptSchema = z.object({
 });
 
 export type RegisterPhysicalReceiptInput = z.infer<typeof registerPhysicalReceiptSchema>;
+
+export const batchDecisionSchema = z.object({
+  batchId: z.string().min(1),
+  currentStatus: z.enum([
+    'PENDING_INSPECTION',
+    'UNDER_INSPECTION',
+    'TEMPORARY_RELEASE',
+    'FINAL_RELEASE',
+    'REJECTED',
+  ]),
+  decision: z.enum(['TEMPORARY_RELEASE', 'FINAL_RELEASE', 'REJECTED']),
+  reasonAr: z.string().trim().min(3).max(1000),
+  coaVerified: z.boolean(),
+  coldChainCompliant: z.boolean(),
+  shelfLifeCompliant: z.boolean(),
+  labPassedOrExempt: z.boolean(),
+});
